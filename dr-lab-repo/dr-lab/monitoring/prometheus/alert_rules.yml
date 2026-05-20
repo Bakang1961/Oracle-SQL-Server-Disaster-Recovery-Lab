@@ -1,0 +1,97 @@
+groups:
+  - name: dr_lab_alerts
+    interval: 60s
+    rules:
+
+      # -----------------------------------------------------------------------
+      # BACKUP AGE ALERTS
+      # -----------------------------------------------------------------------
+      - alert: OracleBackupOverdue
+        expr: time() - oracle_last_backup_timestamp_seconds > 86400
+        for: 5m
+        labels:
+          severity: critical
+          platform: oracle
+        annotations:
+          summary: "Oracle backup overdue on {{ $labels.instance }}"
+          description: >
+            Last Oracle backup was {{ $value | humanizeDuration }} ago.
+            RPO threshold (24h) exceeded. Immediate investigation required.
+
+      - alert: SQLServerBackupOverdue
+        expr: time() - sqlserver_last_backup_timestamp_seconds > 86400
+        for: 5m
+        labels:
+          severity: critical
+          platform: sqlserver
+        annotations:
+          summary: "SQL Server backup overdue on {{ $labels.instance }}"
+          description: >
+            Last SQL Server backup was {{ $value | humanizeDuration }} ago.
+            RPO threshold exceeded.
+
+      # -----------------------------------------------------------------------
+      # REPLICATION LAG ALERTS
+      # -----------------------------------------------------------------------
+      - alert: OracleDataGuardLagHigh
+        expr: oracle_dataguard_apply_lag_seconds > 300
+        for: 2m
+        labels:
+          severity: warning
+          platform: oracle
+        annotations:
+          summary: "Oracle Data Guard apply lag high: {{ $labels.standby }}"
+          description: >
+            Data Guard apply lag is {{ $value }}s (threshold: 300s).
+            RPO may be at risk. Check redo transport and apply processes.
+
+      - alert: SQLServerAGLagHigh
+        expr: sqlserver_ag_redo_queue_size_kb > 102400
+        for: 2m
+        labels:
+          severity: warning
+          platform: sqlserver
+        annotations:
+          summary: "SQL Server AG redo queue high on {{ $labels.replica }}"
+          description: >
+            Always On redo queue is {{ $value }}KB. Synchronisation falling behind.
+
+      # -----------------------------------------------------------------------
+      # RPO BREACH PREDICTION
+      # -----------------------------------------------------------------------
+      - alert: RPOBreachImminent
+        expr: >
+          (time() - oracle_last_backup_timestamp_seconds > 54000)
+          or
+          (time() - sqlserver_last_backup_timestamp_seconds > 54000)
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "RPO breach predicted within 60 minutes"
+          description: >
+            Backup age is approaching the 15-minute RPO window.
+            Schedule immediate backup or investigate backup failures.
+
+      # -----------------------------------------------------------------------
+      # INSTANCE HEALTH
+      # -----------------------------------------------------------------------
+      - alert: OracleInstanceDown
+        expr: oracle_up == 0
+        for: 1m
+        labels:
+          severity: critical
+          platform: oracle
+        annotations:
+          summary: "Oracle instance DOWN: {{ $labels.instance }}"
+          description: "Oracle exporter cannot reach the database. Failover may be required."
+
+      - alert: SQLServerInstanceDown
+        expr: sqlserver_up == 0
+        for: 1m
+        labels:
+          severity: critical
+          platform: sqlserver
+        annotations:
+          summary: "SQL Server instance DOWN: {{ $labels.instance }}"
+          description: "SQL Server exporter cannot reach the instance. Check Always On AG status."
