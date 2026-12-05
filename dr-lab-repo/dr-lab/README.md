@@ -77,20 +77,11 @@ dr-lab/
 ### Quick Start
 
 ```bash
-# Clone the repository
-git clone https://github.com/bakang-radithobane/oracle-sqlserver-dr-lab.git
-cd oracle-sqlserver-dr-lab
-
-# Spin up Docker containers
-docker-compose up -d
-
-# Provision HA VMs (requires VirtualBox)
-cd infrastructure/vagrant
-vagrant up
-
-# Run full DR orchestration test
-python3 scripts/dr_orchestrator.py --scenario full-failover --platform oracle
+git clone https://github.com/Bakang1961/Oracle-SQL-Server-Disaster-Recovery-Lab.git
+cd Oracle-SQL-Server-Disaster-Recovery-Lab/dr-lab-repo/dr-lab
 ```
+
+Provision your own Oracle and SQL Server test instances before running the lab scripts. The Docker Compose, Vagrant, and Ansible configuration described above is not included in this checkout. Review the [recovery strategy](docs/DR_Strategy.md) and the [orchestration script](scripts/dr_orchestrator.py) before running a drill.
 
 ---
 
